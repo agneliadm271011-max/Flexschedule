@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaaS-Style Timetable & Shift Scheduler</title>
+    <link rel="stylesheet" href="./style.css">
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-logo-section">
+            <span class="logo-icon">📅</span>
+            <div class="logo-text">
+                <h1>FlexSchedule</h1>
+                <p>Enterprise Timetable & Resource Planner</p>
+            </div>
+        </div>
+        <button id="btn-how-to-use" class="btn btn-secondary flex-center">
+            <span>ℹ️</span> How to Use
+        </button>
+    </header>
+
+    <main class="app-container">
+        <!-- Input section -->
+        <section class="planner-grid">
+            <div class="card card-inputs">
+                <div class="card-header">
+                    <h2>Configuration & Data Setup</h2>
+                    <p class="subtitle">Import your spreadsheet template or adjust variables manually below</p>
+                </div>
+                
+                <div class="template-actions flex-wrap gap-md">
+                    <button id="btn-download-template" class="btn btn-primary flex-1 flex-center">
+                        📥 Download Excel Template
+                    </button>
+                    <div class="upload-wrapper flex-1">
+                        <label for="excel-file-upload" class="btn btn-secondary flex-center w-full cursor-pointer">
+                            📤 Upload Filled Template
+                        </label>
+                        <input type="file" id="excel-file-upload" accept=".xlsx, .xls" class="hidden">
+                    </div>
+                </div>
+
+                <div id="validation-alert" class="alert alert-error hidden">
+                    <div class="alert-title">⚠️ Data Validation Error</div>
+                    <div id="validation-msg" class="alert-body"></div>
+                </div>
+
+                <form id="schedule-params-form" class="params-form">
+                    <!-- Global Config -->
+                    <h3 class="section-title">1. Planning Horizon</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="horizon-start">
+                                Start Date
+                                <span class="info-trigger" data-tooltip="The first day of the timetable period (e.g. 2026-08-01).">ℹ️</span>
+                            </label>
+                            <input type="date" id="horizon-start" required placeholder="YYYY-MM-DD">
+                        </div>
+                        <div class="form-group">
+                            <label for="horizon-end">
+                                End Date
+                                <span class="info-trigger" data-tooltip="The last day of the timetable period (inclusive).">ℹ️</span>
+                            </label>
+                            <input type="date" id="horizon-end" required placeholder="YYYY-MM-DD">
+                        </div>
+                    </div>
+
+                    <!-- Shift Config -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="shift-hours">
+                                Standard Shift Hours
+                                <span class="info-trigger" data-tooltip="Average length of a single shift in hours (typically 8).">ℹ️</span>
+                            </label>
+                            <input type="number" id="shift-hours" min="1" max="24" value="8" required placeholder="e.g. 8">
+                        </div>
+                        <div class="form-group">
+                            <label for="weekend-absent">
+                                Default Weekend Absence
+                                <span class="info-trigger" data-tooltip="Mark Saturday and Sunday as absent by default for all resources.">ℹ️</span>
+                            </label>
+                            <div class="checkbox-container">
+                                <input type="checkbox" id="weekend-absent" checked>
+                                <span class="checkbox-label">Exclude Sat & Sun</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 class="section-title">2. Active Resources & Departments</h3>
+                    <div class="grid-2-col gap-md">
+                        <div class="form-group">
+                            <label>Resources</label>
+                            <div class="table-container-mini">
+                                <table id="table-resources">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Min Hrs</th>
+                                            <th>Max Hrs</th>
+                                            <th>Off-Days</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Populated dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Departments</label>
+                            <div class="table-container-mini">
+                                <table id="table-departments">
+                                    <thead>
+                                        <tr>
+                                            <th>Dept Name</th>
+                                            <th>Min Hrs</th>
+                                            <th>Max Hrs</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Populated dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex-center mt-lg">
+                        <button type="submit" id="btn-generate" class="btn btn-action w-full">
+                            ⚡ Generate Timetable Schedule
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Output section -->
+            <div class="card card-results">
+                <div class="card-header flex-between align-center flex-wrap gap-md">
+                    <div>
+                        <h2>Generated Schedule</h2>
+                        <p class="subtitle" id="schedule-status-text">Ready to run</p>
+                    </div>
+                    <div id="alternate-controls" class="flex-center gap-sm hidden">
+                        <button id="btn-prev-alt" class="btn btn-sm btn-secondary">◀</button>
+                        <span id="alt-indicator">Schedule 1 of 1</span>
+                        <button id="btn-next-alt" class="btn btn-sm btn-secondary">▶</button>
+                    </div>
+                </div>
+
+                <!-- Empty state -->
+                <div id="results-empty" class="results-empty-state">
+                    <span class="empty-icon">📊</span>
+                    <p>Specify constraints or upload a template, then click "Generate Timetable Schedule" to view results.</p>
+                </div>
+
+                <!-- Loading State -->
+                <div id="results-loading" class="results-loading-state hidden">
+                    <div class="spinner"></div>
+                    <p>Solving constraints and planning shifts...</p>
+                </div>
+
+                <!-- Diagnostics / Violations Banner -->
+                <div id="violations-panel" class="alert alert-warning hidden">
+                    <div class="alert-title">⚠️ Constraints Adjusted (Minimal Violations Solution)</div>
+                    <div id="violations-list" class="alert-body"></div>
+                </div>
+
+                <!-- Calendar View -->
+                <div id="results-content" class="results-content-area hidden">
+                    <div class="tabs">
+                        <button class="tab-btn active" data-tab="calendar">Timeline Grid</button>
+                        <button class="tab-btn" data-tab="summary">Resource Allocation Summary</button>
+                    </div>
+
+                    <div id="tab-calendar" class="tab-panel active">
+                        <div class="table-container">
+                            <table id="schedule-calendar-table" class="calendar-table">
+                                <!-- Populated dynamically -->
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="tab-summary" class="tab-panel">
+                        <div class="grid-2-col gap-md">
+                            <div>
+                                <h3>Resource Allocation vs. Targets</h3>
+                                <div class="table-container">
+                                    <table id="summary-resources-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Resource</th>
+                                                <th>Assigned Hours</th>
+                                                <th>Target Window</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div>
+                                <h3>Department Demand vs. Targets</h3>
+                                <div class="table-container">
+                                    <table id="summary-departments-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Department</th>
+                                                <th>Assigned Hours</th>
+                                                <th>Target Window</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal How to Use -->
+    <div id="modal-guide" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Guide: How to Use FlexSchedule</h2>
+                <button class="modal-close" id="btn-close-guide">&times;</button>
+            </div>
+            <div class="modal-body">
+                <ol class="guide-steps">
+                    <li>
+                        <strong>Download template:</strong> Click the <strong>Download Excel Template</strong> button to obtain a pre-configured spreadsheet containing the scheduling structures.
+                    </li>
+                    <li>
+                        <strong>Fill in data:</strong> Open the spreadsheet, fill in your resources (e.g. doctors), departments, mapping feasibilities, hours constraints, and planned off-days.
+                    </li>
+                    <li>
+                        <strong>Upload:</strong> Click <strong>Upload Filled Template</strong>. The planner will parse and validate the file, loading the tables directly.
+                    </li>
+                    <li>
+                        <strong>Generate:</strong> Click <strong>Generate Timetable Schedule</strong>. The engine will instantly run the constraint solver.
+                    </li>
+                    <li>
+                        <strong>Analyze Solutions:</strong> View alternate timelines or read violation diagnostic logs if constraints could not be fully met.
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <!-- SheetJS (xlsx) for offline Excel template parsing and generation -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Script Entrypoint -->
+    <script src="./src/app.js"></script>
+</body>
+</html>
